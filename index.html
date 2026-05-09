@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Nexus Inventory | Smart Warehouse Dashboard</title>
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-deep: #0b2b3b;
+            --primary-rich: #1a4b6e;
+            --accent-teal: #14b8a6;
+            --accent-coral: #f97316;
+            --success-emerald: #10b981;
+            --danger-rose: #ef4444;
+            --warning-amber: #f59e0b;
+            --gray-bg: #f8fafc;
+            --card-white: #ffffff;
+            --border-soft: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+            --radius-card: 20px;
+            --radius-element: 14px;
+            --radius-sm: 10px;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            background: var(--gray-bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
+
+        .wrapper {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--card-white);
+            padding: 18px 24px;
+            margin: 20px 0 12px 0;
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-soft);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary-rich), var(--accent-teal));
+            width: 42px;
+            height: 42px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 6px 12px rgba(20, 184, 166, 0.2);
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-deep) 20%, var(--accent-teal) 80%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .undo-redo-group {
+            display: flex;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 50px;
+        }
+
+        .undo-redo-btn {
+            background: white;
+            border: 1px solid var(--border-soft);
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--primary-rich);
+        }
+        .undo-redo-btn:hover { background: var(--accent-teal); color: white; border-color: var(--accent-teal); }
+        .undo-redo-btn:active { transform: scale(0.96); }
+
+        .save-tag {
+            background: #eef2ff;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--primary-rich);
+            border: 1px solid #d9e2ef;
+        }
+
+        .tabs-nav {
+            display: flex;
+            gap: 8px;
+            background: var(--card-white);
+            padding: 8px 12px;
+            border-radius: 60px;
+            margin: 16px 0 20px 0;
+            border: 1px solid var(--border-soft);
+            width: fit-content;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab-btn {
+            padding: 10px 28px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            color: var(--text-muted);
+        }
+
+        .tab-btn.active {
+            background: var(--primary-rich);
+            color: white;
+            box-shadow: 0 2px 6px rgba(26, 75, 110, 0.2);
+        }
+
+        .content-area {
+            flex-grow: 1;
+            padding: 8px 0 32px 0;
+        }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+            align-items: center;
+            background: var(--card-white);
+            padding: 16px 24px;
+            border-radius: var(--radius-element);
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-sm);
+        }
+
+        button {
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        button:active { transform: scale(0.97); }
+
+        .btn-main { background: var(--success-emerald); color: white; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3); }
+        .btn-main:hover { background: #0e9f6e; }
+        .btn-clear { background: var(--danger-rose); color: white; }
+        .btn-clear:hover { background: #dc2626; }
+        .btn-copy { background: var(--warning-amber); color: #2c2c2c; }
+        .btn-copy:hover { background: #eab308; }
+        .btn-opt { background: #8b5cf6; color: white; }
+        .btn-opt:hover { background: #7c3aed; }
+
+        textarea {
+            width: 100%;
+            border: 1px solid var(--border-soft);
+            border-radius: 18px;
+            padding: 16px 18px;
+            font-family: 'SF Mono', 'Courier New', monospace;
+            font-size: 0.85rem;
+            background: #fefefe;
+            resize: vertical;
+            transition: 0.2s;
+            box-sizing: border-box;
+        }
+        textarea:focus {
+            border-color: var(--accent-teal);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 24px;
+            margin-top: 8px;
+        }
+
+        .chart-card {
+            background: var(--card-white);
+            padding: 18px 20px 20px 20px;
+            border-radius: var(--radius-card);
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-md);
+        }
+
+        .table-container {
+            background: var(--card-white);
+            border-radius: var(--radius-element);
+            border: 1px solid var(--border-soft);
+            overflow-x: auto;
+            margin-top: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 500px;
+        }
+
+        th {
+            background: #f1f6fd;
+            color: var(--primary-deep);
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-soft);
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #eff3f8;
+            color: var(--text-main);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #fafcff; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        .status-badge.correct { background: #dff9e6; color: #0a5c2e; border-left: 3px solid var(--success-emerald); }
+        .status-badge.short { background: #ffe8e8; color: #b91c1c; border-left: 3px solid var(--danger-rose); }
+        .status-badge.excess { background: #e1f0fa; color: #0c4e6e; border-left: 3px solid var(--accent-teal); }
+
+        .double-grid {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .double-grid > div {
+            flex: 1;
+            background: var(--card-white);
+            padding: 18px;
+            border-radius: var(--radius-element);
+            border: 1px solid var(--border-soft);
+        }
+        .double-grid strong {
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 12px;
+            color: var(--primary-rich);
+        }
+
+        @media (max-width: 1100px) {
+            .chart-grid { grid-template-columns: 1fr; }
+            .wrapper { padding: 0 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">📊</div>
+            <h1>Scaning Report Tool</h1>
+        </div>
+        <div class="header-actions">
+            <div class="undo-redo-group">
+                <button class="undo-redo-btn" id="undoBtn" title="Ctrl+Z">↩️ Undo</button>
+                <button class="undo-redo-btn" id="redoBtn" title="Ctrl+Y / Ctrl+Shift+Z">↪️ Redo</button>
+            </div>
+            <div id="saveStatus" class="save-tag">⚡ Auto-save active</div>
+        </div>
+    </header>
+
+    <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="dashboardSection">📈 Analytics Hub</button>
+        <button class="tab-btn" data-tab="reportSection">📋 Inventory Register</button>
+        <button class="tab-btn" data-tab="varianceSection">⚖️ Variance Auditor</button>
+    </nav>
+
+    <div class="content-area">
+        <div id="dashboardSection" class="section active">
+            <div class="action-bar">
+                <button class="btn-main" onclick="refreshCharts()">🔄 Sync & Refresh Charts</button>
+                <span style="font-size: 0.75rem; color:#476b8f;">Visuals based on latest variance comparison</span>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-card"><canvas id="barChart" width="400" height="250" style="max-height: 260px; width:100%"></canvas></div>
+                <div class="chart-card"><canvas id="pieChart" width="400" height="250" style="max-height: 260px; width:100%"></canvas></div>
+                <div class="chart-card"><canvas id="lineChart" width="400" height="250" style="max-height: 260px; width:100%"></canvas></div>
+                <div class="chart-card"><canvas id="doughnutChart" width="400" height="250" style="max-height: 260px; width:100%"></canvas></div>
+            </div>
+        </div>
+
+        <div id="reportSection" class="section">
+            <div class="action-bar">
+                <button class="btn-opt" id="boxBtn" onclick="toggleBox()">📦 Box Mode: OFF</button>
+                <button class="btn-main" onclick="captureAndGenerate()">📄 Generate Report</button>
+                <button class="btn-copy" onclick="copyTablePlain('inventoryTable')">📋 Copy for Excel (Plain)</button>
+                <button class="btn-clear" onclick="clearAreaWithUndo('inventoryInput')">🗑 Clear Input</button>
+                <button class="btn-clear" style="background:#64748b;" onclick="clearTableWithUndo('inventoryBody')">✖ Clear Table</button>
+            </div>
+            <div class="table-container">
+                <textarea id="inventoryInput" rows="5" placeholder="Paste your inventory scan data (SKU+Location+Qty)&#10;"></textarea>
+            </div>
+            <div class="table-container" style="margin-top: 18px;">
+                <table id="inventoryTable">
+                    <thead><tr id="invHeader"><th>📟 SKU / Barcode</th><th>📍 Location</th><th>📦 Qty</th></tr></thead>
+                    <tbody id="inventoryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="varianceSection" class="section">
+            <div class="action-bar">
+                <button class="btn-main" onclick="captureAndCompare()">🔍 Compare Data Now</button>
+                <button class="btn-copy" onclick="copyTablePlain('varTable')">📑 Copy Variance to Excel</button>
+                <button class="btn-clear" onclick="clearVarianceWithUndo()">🧹 Reset All Data</button>
+            </div>
+            <div class="double-grid">
+                <div>
+                    <strong>📡 Scanned Quantities (SKU / Tab / Qty)</strong>
+                    <textarea id="scanData" rows="4" placeholder="SKU001&#9;120&#10;SKU002&#9;45"></textarea>
+                </div>
+                <div>
+                    <strong>💾 System Records (SKU / Tab / Qty)</strong>
+                    <textarea id="sysData" rows="4" placeholder="SKU001&#9;100&#10;SKU002&#9;55"></textarea>
+                </div>
+            </div>
+            <div class="table-container">
+                <table id="varTable">
+                    <thead><tr><th>🔖 SKU / Barcode</th><th>📥 Scan Qty</th><th>📀 System Qty</th><th>⚖️ Difference</th><th>🏷️ Status</th></tr></thead>
+                    <tbody id="varBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- UNDO/REDO SYSTEM (Full state tracking for 3 main data sources) ----------
+    let undoStack = [];      // each entry: { inv, scan, sys, inventoryBodyHtml? optional, we'll track textareas + varBody separately for full recovery }
+    let redoStack = [];
+    
+    // We'll track state of: inventoryInput, scanData, sysData, and also variance table? For perfect restore, we also store variance table content HTML.
+    // For simplicity and completeness: capture FULL UI state relevant: textareas content + varBody HTML + inventoryBody HTML (tables generated from process can be restored)
+    // However requirement: after undo, all data (inventory report generated table + variance table) should revert. We'll store a snapshot of: inventoryInput, scanData, sysData, inventoryBody innerHTML, varBody innerHTML.
+    
+    function captureFullState() {
+        return {
+            invInput: document.getElementById('inventoryInput').value,
+            scanInput: document.getElementById('scanData').value,
+            sysInput: document.getElementById('sysData').value,
+            inventoryBodyHTML: document.getElementById('inventoryBody').innerHTML,
+            varBodyHTML: document.getElementById('varBody').innerHTML,
+            boxEnabled: boxEnabled   // also preserve box mode toggles
+        };
+    }
+    
+    function applyFullState(state) {
+        if (!state) return;
+        document.getElementById('inventoryInput').value = state.invInput;
+        document.getElementById('scanData').value = state.scanInput;
+        document.getElementById('sysData').value = state.sysInput;
+        document.getElementById('inventoryBody').innerHTML = state.inventoryBodyHTML;
+        document.getElementById('varBody').innerHTML = state.varBodyHTML;
+        // restore box mode if needed
+        if (state.boxEnabled !== undefined && state.boxEnabled !== boxEnabled) {
+            // toggle to match saved state
+            if (state.boxEnabled !== boxEnabled) {
+                toggleBox(); 
+            }
+        }
+        refreshCharts(); // sync charts after restore
+    }
+    
+    function pushUndoState() {
+        const currentState = captureFullState();
+        undoStack.push(currentState);
+        // clear redo stack when new action performed
+        redoStack = [];
+        // limit stack size to 50 for performance
+        if (undoStack.length > 50) undoStack.shift();
+    }
+    
+    function undo() {
+        if (undoStack.length === 0) {
+            showToast("Nothing to undo", "#64748b");
+            return;
+        }
+        const currentState = captureFullState();
+        redoStack.push(currentState);
+        const previousState = undoStack.pop();
+        applyFullState(previousState);
+        showToast("↩️ Undo successful", "#14b8a6");
+    }
+    
+    function redo() {
+        if (redoStack.length === 0) {
+            showToast("Nothing to redo", "#64748b");
+            return;
+        }
+        const currentState = captureFullState();
+        undoStack.push(currentState);
+        const nextState = redoStack.pop();
+        applyFullState(nextState);
+        showToast("↪️ Redo successful", "#8b5cf6");
+    }
+    
+    // Helper toast floating notification
+    function showToast(msg, bgColor) {
+        let toast = document.getElementById('dynamicToast');
+        if(!toast) {
+            toast = document.createElement('div');
+            toast.id = 'dynamicToast';
+            toast.style.position = 'fixed';
+            toast.style.bottom = '24px';
+            toast.style.right = '24px';
+            toast.style.backgroundColor = bgColor;
+            toast.style.color = 'white';
+            toast.style.padding = '10px 20px';
+            toast.style.borderRadius = '40px';
+            toast.style.fontWeight = '600';
+            toast.style.fontSize = '0.8rem';
+            toast.style.zIndex = '9999';
+            toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+            toast.style.transition = 'opacity 0.2s';
+            document.body.appendChild(toast);
+        }
+        toast.style.backgroundColor = bgColor;
+        toast.innerText = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+    }
+    
+    // Wrap critical actions with undo capture
+    function captureAndGenerate() {
+        pushUndoState();
+        processInventory();
+        showToast("Report generated • Undo available", "#10b981");
+    }
+    
+    function captureAndCompare() {
+        pushUndoState();
+        runVariance();
+        showToast("Variance compared • Undo ready", "#10b981");
+    }
+    
+    function clearAreaWithUndo(id) {
+        pushUndoState();
+        document.getElementById(id).value = "";
+        showToast("Cleared input • Use Undo if needed", "#ef4444");
+    }
+    
+    function clearTableWithUndo(tableBodyId) {
+        pushUndoState();
+        document.getElementById(tableBodyId).innerHTML = "";
+        refreshCharts();
+        showToast("Table cleared • Undo restores data", "#f59e0b");
+    }
+    
+    function clearVarianceWithUndo() {
+        pushUndoState();
+        document.getElementById('scanData').value = "";
+        document.getElementById('sysData').value = "";
+        document.getElementById('varBody').innerHTML = "";
+        refreshCharts();
+        showToast("All variance data reset • Undo available", "#ef4444");
+    }
+    
+    // Also override some existing functions to capture state on manual text changes? We'll add event listeners for manual textarea edits to push state.
+    // For better UX, we also capture state when user manually types in textareas (debounced)
+    let typingTimer;
+    function onDataChange() {
+        if(typingTimer) clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+            // only capture if something changed but we don't want to spam, we do a safe capture but only if not during undo/redo to avoid duplicates
+            // simple approach: just allow capture for manual edits
+            const lastState = undoStack.length ? undoStack[undoStack.length-1] : null;
+            const curr = captureFullState();
+            if(!lastState || JSON.stringify(lastState) !== JSON.stringify(curr)) {
+                pushUndoState();
+            }
+        }, 500);
+    }
+    
+    // Add listeners to all key textareas
+    const invInputEl = document.getElementById('inventoryInput');
+    const scanDataEl = document.getElementById('scanData');
+    const sysDataEl = document.getElementById('sysData');
+    if(invInputEl) invInputEl.addEventListener('input', onDataChange);
+    if(scanDataEl) scanDataEl.addEventListener('input', onDataChange);
+    if(sysDataEl) sysDataEl.addEventListener('input', onDataChange);
+    
+    // Keyboard shortcuts: Ctrl+Z / Ctrl+Y
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            undo();
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+            e.preventDefault();
+            redo();
+        }
+    });
+    
+    // attach undo/redo buttons
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('redoBtn').addEventListener('click', redo);
+    
+    // ---- original business logic with enhancements ----
+    let boxEnabled = false;
+    let charts = {};
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            if(!tabId) return;
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+            if(tabId === 'dashboardSection') refreshCharts();
+        });
+    });
+    
+    function toggleBox() {
+        boxEnabled = !boxEnabled;
+        const btn = document.getElementById('boxBtn');
+        const head = document.getElementById('invHeader');
+        if(boxEnabled) {
+            btn.innerHTML = "📦 Box Mode: ON";
+            btn.style.background = "#10b981";
+            head.innerHTML = "<th>📟 SKU / Barcode</th><th>📍 Location</th><th>📦 Box ID</th><th>📏 Qty</th>";
+        } else {
+            btn.innerHTML = "📦 Box Mode: OFF";
+            btn.style.background = "#8b5cf6";
+            head.innerHTML = "<th>📟 SKU / Barcode</th><th>📍 Location</th><th>📦 Qty</th>";
+        }
+        // re-generate report if there's input to keep consistency
+        if(document.getElementById('inventoryInput').value.trim() !== "") {
+            processInventory();
+        }
+    }
+    
+    function processInventory() {
+        const input = document.getElementById('inventoryInput').value.trim();
+        if(!input) return;
+        const rows = input.split(/\r?\n/);
+        let dataMap = new Map();
+        rows.forEach(line => {
+            const parts = line.split('\t');
+            if(parts.length < 3) return;
+            if(!boxEnabled) {
+                const sku = parts[0].trim();
+                const loc = parts[1].trim();
+                let qty = parseFloat(parts[2]);
+                if(isNaN(qty)) qty = 0;
+                const key = `${sku}|${loc}`;
+                if(!dataMap.has(key)) dataMap.set(key, { sku, loc, qty: 0 });
+                dataMap.get(key).qty += qty;
+            } else {
+                if(parts.length < 4) return;
+                const sku = parts[0].trim();
+                const loc = parts[1].trim();
+                const box = parts[2].trim();
+                let qty = parseFloat(parts[3]);
+                if(isNaN(qty)) qty = 0;
+                const key = `${sku}|${loc}|${box}`;
+                if(!dataMap.has(key)) dataMap.set(key, { sku, loc, box, qty: 0 });
+                dataMap.get(key).qty += qty;
+            }
+        });
+        const body = document.getElementById('inventoryBody');
+        body.innerHTML = "";
+        const sorted = Array.from(dataMap.values()).sort((a,b) => a.sku.localeCompare(b.sku));
+        sorted.forEach(d => {
+            let rowHtml = `<tr><td>${escapeHtml(d.sku)}</td><td>${escapeHtml(d.loc)}</td>`;
+            if(boxEnabled) rowHtml += `<td>${escapeHtml(d.box)}</td>`;
+            rowHtml += `<td>${d.qty}</td></tr>`;
+            body.innerHTML += rowHtml;
+        });
+    }
+    
+    function parseInputToMap(text) {
+        const map = new Map();
+        if(!text.trim()) return map;
+        const lines = text.split(/\r?\n/);
+        lines.forEach(line => {
+            const parts = line.split('\t');
+            if(parts.length < 2) return;
+            const sku = parts[0].trim();
+            let qty = parseFloat(parts[1]);
+            if(isNaN(qty)) qty = 0;
+            if(map.has(sku)) map.set(sku, map.get(sku) + qty);
+            else map.set(sku, qty);
+        });
+        return map;
+    }
+    
+    function runVariance() {
+        const scanText = document.getElementById('scanData').value;
+        const sysText = document.getElementById('sysData').value;
+        const scanMap = parseInputToMap(scanText);
+        const sysMap = parseInputToMap(sysText);
+        const allKeys = new Set([...scanMap.keys(), ...sysMap.keys()]);
+        const body = document.getElementById('varBody');
+        body.innerHTML = "";
+        const sortedKeys = Array.from(allKeys).sort();
+        for(let sku of sortedKeys) {
+            const scanQty = scanMap.get(sku) || 0;
+            const sysQty = sysMap.get(sku) || 0;
+            const diff = scanQty - sysQty;
+            let status = diff === 0 ? "Correct" : (diff > 0 ? "Excess" : "Short");
+            let cls = status.toLowerCase();
+            body.innerHTML += `<tr><td>${escapeHtml(sku)}</td><td>${scanQty}</td><td>${sysQty}</td><td>${diff > 0 ? '+' : ''}${diff}</td><td><span class="status-badge ${cls}">${status}</span></td></tr>`;
+        }
+        refreshCharts();
+    }
+    
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){if(m === '&') return '&amp;'; if(m === '<') return '&lt;'; if(m === '>') return '&gt;'; return m;}); }
+    
+    function copyTablePlain(tableId) {
+        const table = document.getElementById(tableId);
+        if(!table) return;
+        let plainText = "";
+        const rows = table.querySelectorAll('tr');
+        rows.forEach(row => {
+            const cols = row.querySelectorAll('th, td');
+            const rowData = [];
+            cols.forEach(col => { rowData.push(col.innerText.trim()); });
+            plainText += rowData.join('\t') + '\n';
+        });
+        navigator.clipboard.writeText(plainText).then(() => alert("✅ Plain data copied! Ready for Excel"));
+    }
+    
+    function refreshCharts() {
+        const rows = document.querySelectorAll('#varBody tr');
+        let stats = { correct: 0, short: 0, excess: 0 };
+        let labels = [], scanVals = [], sysVals = [];
+        rows.forEach(r => {
+            const cells = r.querySelectorAll('td');
+            if(cells.length < 5) return;
+            const statusCell = cells[4].innerText.trim().toLowerCase();
+            if(statusCell === 'correct') stats.correct++;
+            else if(statusCell === 'short') stats.short++;
+            else if(statusCell === 'excess') stats.excess++;
+            labels.push(cells[0].innerText.trim());
+            scanVals.push(parseFloat(cells[1].innerText) || 0);
+            sysVals.push(parseFloat(cells[2].innerText) || 0);
+        });
+        if(charts.bar) Object.values(charts).forEach(ch => { if(ch && ch.destroy) ch.destroy(); });
+        const ctxBar = document.getElementById('barChart').getContext('2d');
+        charts.bar = new Chart(ctxBar, { type: 'bar', data: { labels: ['Short', 'Correct', 'Excess'], datasets: [{ label: 'SKU Count', data: [stats.short, stats.correct, stats.excess], backgroundColor: ['#ef4444', '#10b981', '#14b8a6'], borderRadius: 8 }] }, options: { responsive: true, plugins: { title: { display: true, text: '📊 Stock Discrepancy Summary' } } } });
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        charts.pie = new Chart(ctxPie, { type: 'pie', data: { labels: ['Short', 'Correct', 'Excess'], datasets: [{ data: [stats.short, stats.correct, stats.excess], backgroundColor: ['#ef4444', '#10b981', '#f59e0b'] }] }, options: { responsive: true, plugins: { title: { display: true, text: '📈 Distribution' } } } });
+        const ctxLine = document.getElementById('lineChart').getContext('2d');
+        charts.line = new Chart(ctxLine, { type: 'line', data: { labels: labels.slice(0,12), datasets: [{ label: 'Scan Qty', data: scanVals.slice(0,12), borderColor: '#10b981' }, { label: 'System Qty', data: sysVals.slice(0,12), borderColor: '#3b82f6' }] }, options: { responsive: true } });
+        const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+        charts.doughnut = new Chart(ctxDoughnut, { type: 'doughnut', data: { labels: ['⚠️ Discrepancy', '✅ Perfect Match'], datasets: [{ data: [stats.short + stats.excess, stats.correct], backgroundColor: ['#f97316', '#14b8a6'], cutout: '65%' }] }, options: { responsive: true, plugins: { title: { display: true, text: 'Accuracy Ratio' } } } });
+    }
+    
+    setInterval(() => {
+        const backup = { inv: document.getElementById('inventoryInput').value, scan: document.getElementById('scanData').value, sys: document.getElementById('sysData').value };
+        localStorage.setItem('nexus_wms_backup', JSON.stringify(backup));
+        const now = new Date();
+        document.getElementById('saveStatus').innerHTML = `💾 Saved at ${now.toLocaleTimeString()}`;
+        setTimeout(() => { if(document.getElementById('saveStatus')) document.getElementById('saveStatus').innerHTML = `⚡ Auto-save active`; }, 2000);
+    }, 12000);
+    
+    window.onload = () => {
+        const savedRaw = localStorage.getItem('nexus_wms_backup');
+        if(savedRaw) { try{ const saved = JSON.parse(savedRaw); if(saved.inv !== undefined) document.getElementById('inventoryInput').value = saved.inv; if(saved.scan !== undefined) document.getElementById('scanData').value = saved.scan; if(saved.sys !== undefined) document.getElementById('sysData').value = saved.sys; }catch(e){} }
+        refreshCharts();
+        pushUndoState(); // initial state captured
+    };
+</script>
+</body>
+</html>
